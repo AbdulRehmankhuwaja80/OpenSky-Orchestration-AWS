@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: air_quality
+    schema: dbo
+    tables:
+      - name: openaq_processed
+      - name: opensky_processed

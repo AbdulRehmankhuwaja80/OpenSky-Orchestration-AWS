@@ -1,0 +1,15 @@
+air_quality_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: sqlserver
+      driver: "ODBC Driver 18 for SQL Server"
+      server: "{{ env_var('RDS_SQL_SERVER') }}"
+      port: "{{ env_var('RDS_SQL_PORT') | as_number }}"
+      database: "{{ env_var('RDS_SQL_DATABASE') }}"
+      schema: dbo
+      user: "{{ env_var('RDS_SQL_USER') }}"
+      password: "{{ env_var('RDS_SQL_PASSWORD') }}"
+      encrypt: true
+      trust_cert: true
+      threads: 1

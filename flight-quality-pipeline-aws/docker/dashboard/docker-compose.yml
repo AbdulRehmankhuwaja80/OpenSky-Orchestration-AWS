@@ -1,0 +1,16 @@
+services:
+  aws-dashboard:
+    build:
+      context: ../..
+      dockerfile: docker/dashboard/Dockerfile
+    container_name: aws-dashboard
+    env_file:
+      - ../../.env
+    ports:
+      - "10501:8501"
+    networks:
+      - pipeline_net_aws
+
+networks:
+  pipeline_net_aws:
+    external: true

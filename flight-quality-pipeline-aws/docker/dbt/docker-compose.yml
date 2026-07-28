@@ -1,0 +1,16 @@
+services:
+  aws-dbt:
+    build:
+      context: ../..
+      dockerfile: docker/dbt/Dockerfile
+    container_name: aws-dbt
+    env_file:
+      - ../../.env
+    volumes:
+      - ../../dbt/air_quality_dbt:/usr/app/dbt/air_quality_dbt
+    networks:
+      - pipeline_net_aws
+
+networks:
+  pipeline_net_aws:
+    external: true

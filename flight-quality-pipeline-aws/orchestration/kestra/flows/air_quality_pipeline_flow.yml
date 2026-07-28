@@ -1,0 +1,56 @@
+id: air_quality_pipeline_aws
+namespace: air.quality.data.pipeline.aws
+
+triggers:
+  - id: daily_run
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "*/10 * * * *"
+
+tasks:
+  - id: run_openaq_ingestion
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - cd "$PROJECT_DIR" && docker compose -f docker/dlt/docker-compose.yml up --build
+
+  - id: bronze_to_silver
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - cd "$PROJECT_DIR" && docker compose -f docker/spark/docker-compose.yml run --rm aws-spark-batch spark-submit --master local[*] --jars /app/jars/mssql-jdbc-12.8.1.jre11.jar /app/transformation/spark_jobs/bronze_to_silver.py
+
+  - id: silver_to_sql
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - cd "$PROJECT_DIR" && docker compose -f docker/spark/docker-compose.yml run --rm aws-spark-batch spark-submit --master local[*] --jars /app/jars/mssql-jdbc-12.8.1.jre11.jar /app/transformation/spark_jobs/silver_to_sql.py
+
+  - id: dbt_run
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - cd "$PROJECT_DIR" && docker compose -f docker/dbt/docker-compose.yml up --build
+
+
+
+
+# AWS equivalent of the GCP project's air_quality_pipeline flow - same 4-task shape
+# (ingestion -> transform -> load -> dbt), running against Amazon S3 + Amazon RDS for SQL Server
+# instead of GCS + BigQuery. Import via Flows -> Create in the Kestra UI. Requires the `docker`
+# CLI inside the Kestra container (see docker/kestra/Dockerfile) and the whole project mounted at
+# the path pointed to by $PROJECT_DIR (an env var set in docker/kestra/docker-compose.yml - see
+# the comment there) so the `docker compose -f docker/...` paths resolve.
+#
+# Like the Azure project (and unlike the GCP project), silver_to_sql needs no --packages/Maven
+# resolution (a single mssql-jdbc jar, downloaded once at image build time - see
+# docker/spark/Dockerfile) and neither Spark job needs any S3-style --conf flags at all, since
+# Spark never talks to S3 directly (see transformation/spark_jobs/s3_utils.py's docstring for why).
+#
+# The OpenSky streaming leg (producer -> Kafka -> consumer -> S3) runs continuously outside this
+# flow, started independently via `docker compose up -d` (see docker/opensky-producer and
+# docker/opensky-consumer) - the bronze_to_silver/silver_to_sql tasks above already pick up
+# whatever OpenSky data has landed in bronze/ by the time this flow runs.

@@ -1,0 +1,24 @@
+services:
+  # Ad-hoc/scheduled batch jobs (bronze_to_silver.py, silver_to_sql.py).
+  # Spark is transformation-only here - bronze data lands in the S3 bucket via dlt (OpenAQ) and
+  # the opensky-to-s3 Kafka consumer (OpenSky), not via Spark.
+  # Default command runs bronze_to_silver.py; override via:
+  #   docker compose run --rm aws-spark-batch spark-submit ... /app/transformation/spark_jobs/silver_to_sql.py
+  aws-spark-batch:
+    build:
+      context: ../..
+      dockerfile: docker/spark/Dockerfile
+    container_name: aws-spark-batch
+    env_file:
+      - ../../.env
+    command: >
+      spark-submit
+      --master local[*]
+      --jars /app/jars/mssql-jdbc-12.8.1.jre11.jar
+      /app/transformation/spark_jobs/bronze_to_silver.py
+    networks:
+      - pipeline_net_aws
+
+networks:
+  pipeline_net_aws:
+    external: true

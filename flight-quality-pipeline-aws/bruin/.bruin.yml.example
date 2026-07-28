@@ -1,0 +1,13 @@
+# Copy this to bruin/.bruin.yml (git-ignored) and fill in your real RDS for SQL Server values.
+# Bruin's own driver handles the actual load into this connection - no pyodbc/ODBC driver
+# needed on the host for Bruin itself.
+environments:
+  default:
+    connections:
+      mssql:
+        - name: mssql-default
+          host: your-db-instance.xxxxxxxxxx.us-east-1.rds.amazonaws.com
+          port: 1433
+          database: air_quality_dw
+          username: your_sql_admin_user
+          password: your_sql_admin_password

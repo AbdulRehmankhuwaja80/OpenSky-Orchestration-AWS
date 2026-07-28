@@ -1,0 +1,14 @@
+services:
+  aws-dlt-openaq:
+    build:
+      context: ../..
+      dockerfile: docker/dlt/Dockerfile
+    container_name: aws-dlt-openaq
+    env_file:
+      - ../../.env
+    networks:
+      - pipeline_net_aws
+
+networks:
+  pipeline_net_aws:
+    external: true

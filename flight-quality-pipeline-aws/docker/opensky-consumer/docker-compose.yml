@@ -1,0 +1,15 @@
+services:
+  aws-opensky-to-s3:
+    build:
+      context: ../..
+      dockerfile: docker/opensky-consumer/Dockerfile
+    container_name: aws-opensky-to-s3
+    env_file:
+      - ../../.env
+    restart: unless-stopped
+    networks:
+      - pipeline_net_aws
+
+networks:
+  pipeline_net_aws:
+    external: true
